@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Carteira de Clientes</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+<style>
+body {
+  margin: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: #f8fafc;
+  color: #1e293b;
+  -webkit-font-smoothing: antialiased;
+}
+
+header {
+  background: #0f172a;
+  color: white;
+  padding: 12px 20px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.container {
+  padding: 16px 20px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.filtros {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+select, input[type="file"] {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  font-size: 13px;
+  background: white;
+  color: #334155;
+  outline: none;
+}
+
+.cards {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.card {
+  flex: 1;
+  background: white;
+  padding: 16px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+}
+
+.card h3 {
+  margin: 0 0 6px 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.card p {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.card-detalhes-duplos {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  border-top: 1px dashed #e2e8f0;
+  padding-top: 6px;
+  gap: 8px;
+}
+
+.card span.SubMeta {
+  font-size: 11px;
+  color: #64748b;
+  font-weight: 400;
+}
+
+.card span.SubMeta.sucesso {
+  color: #16a34a;
+  font-weight: 500;
+  text-align: right;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+}
+
+.abas-container {
+  display: flex;
+  gap: 8px;
+  border-bottom: 1px solid #e2e8f0;
+  margin-bottom: 8px;
+}
+
+.aba-btn {
+  background: none;
+  border: none;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.aba-btn.ativa {
+  color: #3b82f6;
+  border-bottom-color: #3b82f6;
+}
+
+.conteudo-aba {
+  display: none;
+  flex-direction: column;
+  flex: 1;
+}
+
+.conteudo-aba.ativo {
+  display: flex;
+}
+
+.table-scroll {
+  max-height: 180px;
+  overflow-y: auto;
+  margin-top: 4px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+th, td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+th {
+  background: #f8fafc;
+  color: #64748b;
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+td {
+  color: #334155;
+}
+
+.inativo {
+  color: #ef4444; 
+  background: #fef2f2;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-block;
+}
+
+.ativo-tag {
+  color: #16a34a; 
+  background: #f0fdf4;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-block;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  Dashboard / Carteira de Clientes
+</header>
+
+<div class="container">
+
+  <div class="filtros">
+    <select id="consultor">
+      <option value="Todos">Todos os Consultores</option>
+    </select>
+
+    <input type="file" id="uploadExcel" accept=".xlsx, .xls">
+    <input type="file" id="uploadMetas" accept=".xlsx, .xls">
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <h3>Faturamento Total</h3>
+      <p id="total">R$ 0,00</p>
+    </div>
+
+    <div class="card">
+      <h3>Clientes Anual</h3>
+      <p id="ativos">0</p>
+    </div>
+
+    <div class="card">
+      <h3>Clientes Direcionados (Meta)</h3>
+      <p id="qtdDirecionados">0</p>
+      <div class="card-detalhes-duplos">
+        <span class="SubMeta" id="somaPotencial">Potencial: R$ 0,00</span>
+        <span class="SubMeta sucesso" id="qtdFaturados">Faturaram: 0 (R$ 0,00)</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Clientes Inativos (Meta)</h3>
+      <p id="inativos">0</p>
+    </div>
+  </div>
+
+  <div class="grid">
+
+    <div class="card" style="max-height: 260px;">
+      <h3>Faturamento Mensal</h3>
+      <canvas id="grafico" style="max-height: 215px;"></canvas> 
+    </div>
+
+    <div class="card" style="max-height: 260px; display: flex; flex-direction: column; padding-top: 8px;">
+      <div class="abas-container">
+        <button class="aba-btn ativa" onclick="mudarAba('abaInativos')">Inativos da Meta</button>
+        <button class="aba-btn" onclick="mudarAba('abaAtivos')">Faturados / Ativos</button>
+      </div>
+      
+      <div id="abaInativos" class="conteudo-aba ativo">
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Cliente</th>
+                <th>Meta Potencial</th>
+              </tr>
+            </thead>
+            <tbody id="tabelaInativos">
+              <tr>
+                <td colspan="2" style="color: #94a3b8; text-align: center;">Aguardando planilhas...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="abaAtivos" class="conteudo-aba">
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Cliente</th>
+                <th>Faturamento Real</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="tabelaAtivos">
+              <tr>
+                <td colspan="3" style="color: #94a3b8; text-align: center;">Aguardando planilhas...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+const TODOS_OS_MESES = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+
+let clientesUnicosPorMesGrafico = Array(12).fill(0);
+
+const ctx = document.getElementById('grafico');
+let meuGrafico = new Chart(ctx, {
+  type: 'bar',
+  data: { 
+    labels: TODOS_OS_MESES, 
+    datasets: [{ 
+      label: 'Faturamento', 
+      data: Array(12).fill(0), 
+      backgroundColor: '#3b82f6', 
+      borderRadius: 4 
+    }] 
+  },
+  options: { 
+    responsive: true, 
+    plugins: { 
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label: function(context) {
+            let faturamento = context.parsed.y || 0;
+            let mesIndex = context.dataIndex;
+            let qtdClientes = clientesUnicosPorMesGrafico[mesIndex] || 0;
+            
+            let faturamentoFormatado = faturamento.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            
+            return [
+              `Faturamento: ${faturamentoFormatado}`,
+              `Clientes Atendidos no Mês: ${qtdClientes}`
+            ];
+          }
+        }
+      }
+    }, 
+    scales: { 
+      y: { grid: { color: '#f1f5f9' }, ticks: { font: { size: 11 } } }, 
+      x: { grid: { display: false }, ticks: { font: { size: 11 } } } 
+    } 
+  }
+});
+
+let dadosPlanilhaGlobal = [];
+let dadosPlanilhaMetas = [];
+
+function mudarAba(idAba) {
+  document.querySelectorAll('.conteudo-aba').forEach(el => el.classList.remove('ativo'));
+  document.querySelectorAll('.aba-btn').forEach(el => el.classList.remove('ativa'));
+  
+  document.getElementById(idAba).classList.add('ativo');
+  event.target.classList.add('ativa');
+}
+
+document.getElementById('uploadExcel').addEventListener('change', function(e) {
+  const arquivo = e.target.files[0];
+  if (!arquivo) return;
+
+  const leitor = new FileReader();
+  leitor.onload = function(evento) {
+    const dadosBinarios = evento.target.result;
+    const livro = XLSX.read(dadosBinarios, { type: 'binary' });
+    const nomeDaAba = livro.SheetNames[0];
+    const aba = livro.Sheets[nomeDaAba];
+    dadosPlanilhaGlobal = XLSX.utils.sheet_to_json(aba);
+
+    atualizarFiltroConsultores(dadosPlanilhaGlobal);
+    renderizarDashboard(dadosPlanilhaGlobal);
+  };
+  leitor.readAsBinaryString(arquivo);
+});
+
+document.getElementById('uploadMetas').addEventListener('change', function(e) {
+  const arquivo = e.target.files[0];
+  if (!arquivo) return;
+
+  const leitor = new FileReader();
+  leitor.onload = function(evento) {
+    const dadosBinarios = evento.target.result;
+    const livro = XLSX.read(dadosBinarios, { type: 'binary' });
+    const nomeDaAba = livro.SheetNames[0];
+    const aba = livro.Sheets[nomeDaAba];
+    dadosPlanilhaMetas = XLSX.utils.sheet_to_json(aba);
+    
+    renderizarDashboard(dadosPlanilhaGlobal);
+  };
+  leitor.readAsBinaryString(arquivo);
+});
+
+function atualizarFiltroConsultores(linhas) {
+  const select = document.getElementById('consultor');
+  select.innerHTML = '<option value="Todos">Todos os Consultores</option>';
+  
+  const consultoresUnicos = [...new Set(linhas.map(l => l['VendedorNome']).filter(Boolean))];
+  
+  consultoresUnicos.forEach(vendedor => {
+    const option = document.createElement('option');
+    option.value = vendedor ? vendedor.toString().trim() : '';
+    option.innerText = vendedor ? vendedor.toString().trim() : '';
+    select.appendChild(option);
+  });
+}
+
+document.getElementById('consultor').addEventListener('change', function() {
+  const consultorSelecionado = this.value;
+  if (consultorSelecionado === "Todos") {
+    renderizarDashboard(dadosPlanilhaGlobal);
+  } else {
+    const dadosFiltrados = dadosPlanilhaGlobal.filter(l => (l['VendedorNome'] ? l['VendedorNome'].toString().trim() : '') === consultorSelecionado);
+    renderizarDashboard(dadosFiltrados);
+  }
+});
+
+function converterDataExcel(dadoData) {
+  if (!dadoData) return null;
+  
+  let dataObj;
+  if (typeof dadoData === 'number') {
+    dataObj = new Date((dadoData - 25569) * 86400 * 1000);
+  } else {
+    const partes = dadoData.toString().split('/');
+    if (partes.length === 3) {
+      dataObj = new Date(partes[2], partes[1] - 1, partes[0]);
+    } else {
+      dataObj = new Date(dadoData);
+    }
+  }
+  
+  return isNaN(dataObj.getTime()) ? null : dataObj;
+}
+
+function obterNomeMes(dataObj) {
+  if (!dataObj) return 'Sem Data';
+  return dataObj.toLocaleDateString('pt-BR', { month: 'short' })
+                .replace('.', '')
+                .trim()
+                .toUpperCase();
+}
+
+function limparEConverterValor(valorRaw) {
+  if (valorRaw === null || valorRaw === undefined) return 0;
+  if (typeof valorRaw === 'number') return valorRaw;
+  
+  let textoLimpo = valorRaw.toString().replace(/R\$\s?/g, '').trim();
+  
+  if (textoLimpo.includes(',') && textoLimpo.includes('.')) {
+    textoLimpo = textoLimpo.replace(/\./g, '').replace(',', '.');
+  } else if (textoLimpo.includes(',')) {
+    textoLimpo = textoLimpo.replace(',', '.');
+  }
+  
+  return parseFloat(textoLimpo) || 0;
+}
+
+function renderizarDashboard(linhas) {
+  let faturamentoTotal = 0;
+  let faturamentoPorMes = {};
+  let clientesPorMesDicionario = {}; 
+  let clientesCompraramNoPeriodo = new Set();
+  
+  // Criamos um mapa para saber exatamente quanto CADA cliente faturou no total
+  let faturamentoPorClienteMap = {};
+
+  TODOS_OS_MESES.forEach(m => {
+    faturamentoPorMes[m] = 0;
+    clientesPorMesDicionario[m] = new Set(); 
+  });
+
+  const consultorSelecionado = document.getElementById('consultor').value;
+
+  linhas.forEach(linha => {
+    const valor = parseFloat(linha['ValorTotal']) || 0;
+    faturamentoTotal += valor;
+
+    const dataObj = converterDataExcel(linha['DataEmissao']);
+    const nomeClienteRaw = linha['PessoaNome'] || linha['Cliente'];
+
+    if (dataObj) {
+      const mesNome = obterNomeMes(dataObj);
+      if (faturamentoPorMes[mesNome] !== undefined) {
+        faturamentoPorMes[mesNome] += valor;
+        if (nomeClienteRaw) {
+          clientesPorMesDicionario[mesNome].add(nomeClienteRaw);
+        }
+      }
+    }
+
+    if (nomeClienteRaw) {
+      const nomeChave = nomeClienteRaw.toString().trim().toUpperCase();
+      clientesCompraramNoPeriodo.add(nomeChave);
+      
+      // Acumula o faturamento real deste cliente específico
+      faturamentoPorClienteMap[nomeChave] = (faturamentoPorClienteMap[nomeChave] || 0) + valor;
+    }
+  });
+
+  let totalClientesUnicosAbsolutos = clientesCompraramNoPeriodo.size;
+  clientesUnicosPorMesGrafico = TODOS_OS_MESES.map(m => clientesPorMesDicionario[m].size);
+
+  document.getElementById('total').innerText = faturamentoTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  document.getElementById('ativos').innerText = totalClientesUnicosAbsolutos;
+
+  let totalDirecionados = 0;
+  let somaMetaPotencial = 0;
+  let totalInativosMeta = 0;
+  let totalFaturadosMeta = 0; 
+  let faturamentoRealDosFaturadosMeta = 0; // Nova variável para guardar o faturamento real dos direcionados
+  let listaInativosHTML = '';
+  let listaAtivosHTML = ''; 
+
+  if (dadosPlanilhaMetas.length > 0) {
+    let metasFiltradas = dadosPlanilhaMetas;
+    if (consultorSelecionado !== "Todos") {
+      metasFiltradas = dadosPlanilhaMetas.filter(m => 
+        (m['Consultor'] && m['Consultor'].toString().trim().toUpperCase() === consultorSelecionado.trim().toUpperCase())
+      );
+    }
+
+    metasFiltradas.forEach(linhaMeta => {
+      const clienteMeta = linhaMeta['Cliente'] || linhaMeta['PessoaNome'];
+      if (!clienteMeta) return;
+
+      totalDirecionados++;
+      
+      let chaveMeta = Object.keys(linhaMeta).find(key => {
+        let formatoLimpo = key.toLowerCase().replace(/[^a-z0-9]/g, '');
+        return formatoLimpo.includes('meta') && formatoLimpo.includes('2026') && formatoLimpo.includes('potencial');
+      });
+
+      if (!chaveMeta) {
+        chaveMeta = Object.keys(linhaMeta).find(key => {
+          let formatoLimpo = key.toLowerCase().replace(/[^a-z0-9]/g, '');
+          return formatoLimpo.includes('meta') && formatoLimpo.includes('2026');
+        });
+      }
+      
+      let valorMetaRaw = chaveMeta ? inlineMetaValue(linhaMeta, chaveMeta) : 0;
+      
+      const valorMeta = limparEConverterValor(valorMetaRaw);
+      somaMetaPotencial += valorMeta;
+
+      const clienteMetaNormalizado = clienteMeta.toString().trim().toUpperCase();
+      
+      if (!clientesCompraramNoPeriodo.has(clienteMetaNormalizado)) {
+        totalInativosMeta++;
+        let valorFormatado = valorMeta.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+        listaInativosHTML += `
+          <tr>
+            <td>${clienteMeta}</td>
+            <td><span class="inativo">${valorFormatado}</span></td>
+          </tr>
+        `;
+      } else {
+        totalFaturadosMeta++; 
+        // Puxa o faturamento real que esse cliente teve na primeira planilha e soma
+        const faturamentoRealDoCliente = faturamentoPorClienteMap[clienteMetaNormalizado] || 0;
+        faturamentoRealDosFaturadosMeta += faturamentoRealDoCliente;
+
+        let faturamentoRealFormatado = faturamentoRealDoCliente.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+        // Adiciona o cliente e o faturamento dele na lista da aba "Faturados / Ativos"
+        listaAtivosHTML += `
+          <tr>
+            <td>${clienteMeta}</td>
+            <td style="font-weight: 500; color: #16a34a;">${faturamentoRealFormatado}</td>
+            <td><span class="ativo-tag">Ativo (Faturou)</span></td>
+          </tr>
+        `;
+      }
+    });
+  }
+
+  function inlineMetaValue(l, k) { return l[k]; }
+
+  document.getElementById('qtdDirecionados').innerText = totalDirecionados;
+  document.getElementById('somaPotencial').innerText = "Potencial: " + somaMetaPotencial.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  
+  // Exibição amigável no card: "Faturaram: X (R$ Y,YY)"
+  document.getElementById('qtdFaturados').innerText = "Faturaram: " + totalFaturadosMeta + " (" + faturamentoRealDosFaturadosMeta.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) + ")"; 
+  document.getElementById('inativos').innerText = totalInativosMeta;
+
+  // Renderização da tabela de Inativos
+  const tabelaCorpoInativos = document.getElementById('tabelaInativos');
+  if (dadosPlanilhaGlobal.length === 0) {
+    tabelaCorpoInativos.innerHTML = `<tr><td colspan="2" style="color: #94a3b8; text-align: center;">Insira primeiro o histórico de faturamento.</td></tr>`;
+  } else if (dadosPlanilhaMetas.length === 0) {
+    tabelaCorpoInativos.innerHTML = `<tr><td colspan="2" style="color: #94a3b8; text-align: center;">Faturamento carregado. Falta anexar a planilha de metas.</td></tr>`;
+  } else if (listaInativosHTML === '') {
+    tabelaCorpoInativos.innerHTML = `<tr><td colspan="2" style="color: #94a3b8; text-align: center;">Todos os direcionados efetuaram compras!</td></tr>`;
+  } else {
+    tabelaCorpoInativos.innerHTML = listaInativosHTML;
+  }
+
+  // Renderização da tabela de Ativos
+  const tabelaCorpoAtivos = document.getElementById('tabelaAtivos');
+  if (dadosPlanilhaGlobal.length === 0) {
+    tabelaCorpoAtivos.innerHTML = `<tr><td colspan="3" style="color: #94a3b8; text-align: center;">Insira primeiro o histórico de faturamento.</td></tr>`;
+  } else if (dadosPlanilhaMetas.length === 0) {
+    tabelaCorpoAtivos.innerHTML = `<tr><td colspan="3" style="color: #94a3b8; text-align: center;">Faturamento carregado. Falta anexar a planilha de metas.</td></tr>`;
+  } else if (listaAtivosHTML === '') {
+    tabelaCorpoAtivos.innerHTML = `<tr><td colspan="3" style="color: #94a3b8; text-align: center;">Nenhum cliente da meta faturou ainda.</td></tr>`;
+  } else {
+    tabelaCorpoAtivos.innerHTML = listaAtivosHTML;
+  }
+
+  const valoresFinaisGrafico = TODOS_OS_MESES.map(m => faturamentoPorMes[m]);
+  meuGrafico.data.datasets[0].data = valoresFinaisGrafico;
+  meuGrafico.update();
+}
+</script>
+</body>
+</html>
